@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التصيّد الإلكتروني — صندوق وارد تفاعلي</title>
+<style>
+  :root{
+    --bg:#f5f6fb; --card:#fff; --ink:#111827; --muted:#6b7280;
+    --accent:#4338ca; --accent-soft:#e0e7ff; --ok:#047857; --ok-bg:#d1fae5;
+    --bad:#b91c1c; --bad-bg:#fee2e2; --line:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.7;
+    font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Dubai",Arial,sans-serif;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+  header{background:linear-gradient(135deg,#312e81,#4338ca);color:#fff;padding:24px 0 28px}
+  header .badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);
+    font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+  header h1{margin:0 0 6px;font-size:1.5rem}
+  header p{margin:0;color:#c7d2fe;font-size:.95rem}
+  main{padding:20px 0 60px}
+  .layout{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
+  @media (max-width:880px){.layout{grid-template-columns:1fr}}
+  .inbox,.reader{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    box-shadow:0 1px 3px rgba(17,24,39,.06)}
+  .inbox h2,.reader h2{margin:0;padding:14px 16px;font-size:.95rem;border-bottom:1px solid var(--line);
+    background:#f9fafb;color:#374151}
+  .mail{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid var(--line);
+    padding:12px 16px;cursor:pointer;font:inherit}
+  .mail:hover{background:#f5f3ff}
+  .mail:focus-visible{outline:3px solid #818cf8;outline-offset:-3px}
+  .mail.active{background:var(--accent-soft)}
+  .mail.done{opacity:.62}
+  .mail .from{font-weight:700;font-size:.9rem;color:#111827;display:block}
+  .mail .subj{font-size:.9rem;color:#374151;display:block;margin-top:2px}
+  .mail .mark{font-size:.78rem;font-weight:700;float:left;margin-top:2px}
+  .mark.phish{color:var(--bad)}
+  .mark.safe{color:var(--ok)}
+  .reader-body{padding:18px}
+  .meta{font-size:.86rem;color:var(--muted);margin-bottom:12px;line-height:1.9}
+  .meta b{color:#111827}
+  .body-text{background:#f9fafb;border:1px solid var(--line);border-radius:12px;padding:14px;
+    white-space:pre-line;font-size:.95rem}
+  .actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .actions button{
+    font:inherit;font-weight:700;cursor:pointer;border-radius:12px;padding:11px 20px;border:1.5px solid;
+    background:#fff;transition:background .15s ease,color .15s ease;
+  }
+  .btn-phish{border-color:var(--bad);color:var(--bad)}
+  .btn-phish:hover{background:var(--bad-bg)}
+  .btn-safe{border-color:var(--ok);color:var(--ok)}
+  .btn-safe:hover{background:var(--ok-bg)}
+  .actions button:disabled{opacity:.45;cursor:default}
+  .result{margin-top:16px;border-radius:12px;padding:14px;display:none;font-size:.94rem}
+  .result.show{display:block}
+  .result.ok{background:var(--ok-bg);color:#064e3b}
+  .result.bad{background:var(--bad-bg);color:#7f1d1d}
+  .result ul{margin:8px 0 0;padding-inline-start:20px}
+  .result li{margin-bottom:3px}
+  .progressbar{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;
+    color:var(--muted);margin-bottom:12px}
+  .progressbar b{color:var(--ink);font-size:1.05rem}
+  .dots{display:flex;gap:5px}
+  .dots i{width:22px;height:6px;border-radius:999px;background:#e5e7eb;display:block}
+  .dots i.good{background:var(--ok)} .dots i.wrong{background:var(--bad)}
+  .summary{margin-top:16px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:14px;padding:16px;display:none}
+  .summary.show{display:block}
+  .summary h3{margin:0 0 8px;font-size:1.02rem;color:#312e81}
+  .restart{margin-top:12px;background:var(--accent);color:#fff;border:0;border-radius:12px;
+    padding:11px 22px;font:inherit;font-weight:700;cursor:pointer}
+  .restart:hover{background:#3730a3}
+  .tip{margin-top:14px;font-size:.88rem;color:var(--muted)}
+  footer{text-align:center;color:#9ca3af;font-size:.82rem;padding:0 16px 30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="badge">تمرين تفاعلي · ٦ رسائل</span>
+    <h1>صندوق الوارد: تصيّد ولا رسالة سليمة؟</h1>
+    <p>افتح كل رسالة، اقرأها بتركيز، وقرّر. بعد كل قرار هيظهرلك العلامات اللي كانت لازم توقف عندها.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="progressbar">
+    <span>قراراتك: <b id="answered">0</b> / 6 · النقط: <b id="score">0</b></span>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <div class="layout">
+    <section class="inbox" aria-label="قائمة الرسائل">
+      <h2>صندوق الوارد (٦)</h2>
+      <div id="mailList"></div>
+    </section>
+
+    <section class="reader" aria-label="الرسالة المفتوحة">
+      <h2 id="readerTitle">اختار رسالة من الصندوق</h2>
+      <div class="reader-body" id="readerBody">
+        <p class="tip">اضغط على أي رسالة من الشمال (أو من فوق على الموبايل) عشان تفتحها.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="summary" id="summary">
+    <h3>خلصت التمرين</h3>
+    <p id="summaryText" style="margin:0"></p>
+    <button class="restart" id="restart" type="button">إعادة التمرين</button>
+  </div>
+</main>
+
+<footer>موديول تدريبي من إعداد فاطمة عبد الفتاح · يعمل بدون إنترنت</footer>
+
+<script>
+(function(){
+  var MAILS = [
+    {
+      id: 1,
+      from: '"الدعم الفني — IT Helpdesk" <support@it-helpdesk-secure.net>',
+      to: "fatma@niltech.com.eg",
+      time: "٩:١٤ ص",
+      subject: "إجراء عاجل: تأكيد بيانات حسابك خلال ٢٤ ساعة",
+      body: "عزيزي المستخدم،\n\nلاحظنا نشاط غير معتاد على حسابك. لازم تأكيد بياناتك خلال ٢٤ ساعة وإلا هيتم إغلاق الحساب تلقائيًا.\n\nاضغط هنا لتأكيد الحساب: http://niltech-portal-login.secure-verify.net/auth\n\nإدارة تقنية المعلومات",
+      phish: true,
+      flags: [
+        "الدومين مش دومين الشركة: it-helpdesk-secure.net بدل niltech.com.eg",
+        "تحية عامة «عزيزي المستخدم» بدون اسمك",
+        "استعجال وتهديد بالإغلاق خلال ٢٤ ساعة",
+        "رابط بيطلب تسجيل دخول من دومين غريب"
+      ],
+      lesson: "قسم الـ IT الحقيقي مش بيطلب منك تدخل على رابط خارجي لتأكيد حسابك، ومش بيستخدم التهديد بغلق الحساب في نفس الرسالة."
+    },
+    {
+      id: 2,
+      from: '"إدارة الموارد البشرية" <hr@niltech.com.eg>',
+      to: "all-staff@niltech.com.eg",
+      time: "١١:٠٢ ص",
+      subject: "جدول أجازة رأس السنة وإجراءات نهاية الشهر",
+      body: "الزملاء الأعزاء،\n\nنرفق لكم جدول الأجازات الرسمية لرأس السنة، ومواعيد تسليم تقارير نهاية الشهر. التسليم قبل يوم ٢٨ الساعة ٣ عصرًا.\n\nمع تحيات فريق الموارد البشرية",
+      phish: false,
+      flags: [
+        "الدومين هو دومين الشركة نفسه: niltech.com.eg",
+        "مفيش رابط بيطلب بيانات دخول",
+        "مفيش استعجال ولا تهديد",
+        "الرسالة موجّهة لكل الفريق بخصوص إجراء معروف"
+      ],
+      lesson: "الرسالة الداخلية العادية بتتكلم في إجراءات معروفة، وبتيجي من دومين الشركة، ومش بتطلب منك كلمة سر."
+    },
+    {
+      id: 3,
+      from: '"قسم الحسابات" <billing@niltech-invoices.com>',
+      to: "fatma@niltech.com.eg",
+      time: "١:٤٠ م",
+      subject: "فاتورة ديسمبر — مطلوب مراجعة عاجلة",
+      body: "فاتورة شهر ديسمبر مرفقة. برجاء المراجعة والرد في أسرع وقت قبل إغلاق الحساب.\n\nمرفقات: فاتورة_ديسمبر_٢٠٢٦.pdf.exe",
+      phish: true,
+      flags: [
+        "المرفق اسمه PDF بس امتداده الحقيقي exe — ملف تنفيذي",
+        "الدومين niltech-invoices.com مش دومين الشركة",
+        "ضغط بغلق الحساب",
+        "الفواتير الحقيقية بتيجي من نظام الفواتير المعروف"
+      ],
+      lesson: "أي ملف مرفق بامتداد exe أو js أو scr أو zip بكلمة سر = وقفة فورية. الفواتير بتيجي PDF حقيقي من نظام معروف."
+    },
+    {
+      id: 4,
+      from: '"محمد سيد" <m.sayed@niltech.com.eg>',
+      to: "fatma@niltech.com.eg",
+      time: "٢:١٥ م",
+      subject: "اجتماع مراجعة تصميم الكورس — بكرة ١١ ص",
+      body: "أهلًا فاطمة،\n\nحجزت اجتماع مراجعة بكرة ١١ الصبح على نفس لينك الفريق المعتاد. هبعت أجندة قبل الاجتماع بساعة.\n\nمحمد",
+      phish: false,
+      flags: [
+        "المرسل زميل معروف من دومين الشركة",
+        "بيتكلم في تفاصيل تعرفها (لينك الفريق المعتاد)",
+        "مفيش طلب بيانات ولا مرفق غريب",
+        "مفيش استعجال مصطنع"
+      ],
+      lesson: "الرسائل اللي فيها سياق تعرفه — اسمك، شغلك، زميل حقيقي — علامة سليمة. ومع كده، لو طلبت منك بيانات دخول، تتحقق من قناة تانية."
+    },
+    {
+      id: 5,
+      from: '"م. هشام عبد الله — المدير التنفيذي" <hisham.niltech.ceo@gmail.com>',
+      to: "fatma@niltech.com.eg",
+      time: "٤:٠٥ م",
+      subject: "محتاجك في حاجة بسرعة — سري",
+      body: "فاطمة، أنا في اجتماع ومش قادر أتكلم. محتاج منك تشتري ٥ كروت شحن بـ ٢٠٠٠ جنيه لكل واحد وتصوّرهم وتبعتلي الأكواد هنا. هرد عليك فلوسهم أول ما أخلص. متكلمش حد في الموضوع.",
+      phish: true,
+      flags: [
+        "المدير التنفيذي بيكتب من جيميل شخصي مش من دومين الشركة",
+        "طلب تحويل قيمة مالية بشكل عاجل وسري",
+        "«متكلمش حد» — طلب سرية على عملية مالية",
+        "الطلب خارج أي إجراء معتمد للصرف"
+      ],
+      lesson: "ده اسمه احتيال المدير (BEC). أي طلب فلوس أو كروت شحن من «مدير» على إيميل شخصي: تحقق بمكالمة على رقمه المعروف، وبإجراء الصرف الرسمي."
+    },
+    {
+      id: 6,
+      from: '"منصة التدريب SkillUp" <no-reply@skillup-training.com>',
+      to: "fatma@niltech.com.eg",
+      time: "٦:٣٠ م",
+      subject: "ملخص شهاداتك لهذا الشهر + إعدادات الإشعارات",
+      body: "أهلًا فاطمة،\n\nدي شهاداتك المكتملة هذا الشهر. لو مش عايزة تستلمي إيميلات المنصة، اضغطي إلغاء الاشتراك في آخر الرسالة.\n\nإلغاء الاشتراك · سياسة الخصوصية",
+      phish: false,
+      flags: [
+        "المرسل منصة معروفة وأنتِ مشتركة فيها",
+        "بيخاطبك باسمك",
+        "فيه رابط إلغاء اشتراك عادي — مش رابط تسجيل دخول",
+        "مفيش طلب بيانات أو دفع"
+      ],
+      lesson: "رسائل المنصات اللي بتستخدميها بتيجي من دومينها المعتاد، وبتحترم إنك تلغي الاشتراك، ومش بتطلب كلمة سر."
+    }
+  ];
+
+  var listEl = document.getElementById("mailList");
+  var readerTitle = document.getElementById("readerTitle");
+  var readerBody = document.getElementById("readerBody");
+  var answeredEl = document.getElementById("answered");
+  var scoreEl = document.getElementById("score");
+  var dotsEl = document.getElementById("dots");
+  var summaryEl = document.getElementById("summary");
+  var summaryText = document.getElementById("summaryText");
+
+  var answers = {};   // id -> {correct:bool, guess:'phish'|'safe'}
+  var activeId = null;
+
+  function drawDots(){
+    dotsEl.innerHTML = "";
+    MAILS.forEach(function(m){
+      var i = document.createElement("i");
+      if (answers[m.id]) i.className = answers[m.id].correct ? "good" : "wrong";
+      dotsEl.appendChild(i);
+    });
+  }
+
+  function drawList(){
+    listEl.innerHTML = "";
+    MAILS.forEach(function(m){
+      var b = document.createElement("button");
+      b.className = "mail" + (m.id === activeId ? " active" : "") + (answers[m.id] ? " done" : "");
+      b.type = "button";
+      var mark = "";
+      if (answers[m.id]) mark = answers[m.id].guess === "phish" ? "🚩 تصيّد" : "✔ سليمة";
+      b.innerHTML = '<span class="mark ' + (answers[m.id] && answers[m.id].guess === "phish" ? "phish" : "safe") + '">' + mark + "</span>" +
+                    '<span class="from">' + m.from + "</span>" +
+                    '<span class="subj">' + m.subject + "</span>";
+      b.addEventListener("click", function(){ open(m.id); });
+      listEl.appendChild(b);
+    });
+  }
+
+  function open(id){
+    activeId = id;
+    var m = MAILS.filter(function(x){ return x.id === id; })[0];
+    drawList();
+    readerTitle.textContent = "رسالة";
+    readerBody.innerHTML = "";
+    var meta = document.createElement("div");
+    meta.className = "meta";
+    meta.innerHTML = "<b>من:</b> " + m.from + "<br><b>إلى:</b> " + m.to + " · <b>الوقت:</b> " + m.time +
+                     "<br><b>الموضوع:</b> " + m.subject;
+    var body = document.createElement("div");
+    body.className = "body-text";
+    body.textContent = m.body;
+
+    var actions = document.createElement("div");
+    actions.className = "actions";
+    var bPhish = document.createElement("button");
+    bPhish.type = "button"; bPhish.className = "btn-phish"; bPhish.textContent = "🚩 رسالة تصيّد";
+    var bSafe = document.createElement("button");
+    bSafe.type = "button"; bSafe.className = "btn-safe"; bSafe.textContent = "✔ رسالة سليمة";
+
+    var result = document.createElement("div");
+    result.className = "result";
+
+    function answer(guess){
+      if (answers[m.id]) return;
+      var correct = (guess === "phish") === m.phish;
+      answers[m.id] = {correct: correct, guess: guess};
+      bPhish.disabled = true; bSafe.disabled = true;
+
+      result.className = "result show " + (correct ? "ok" : "bad");
+      var head = correct ? "قرار صح ✔" : "قرار غلط ✘";
+      var explain = m.phish
+        ? (guess === "phish" ? "دي فعلًا رسالة تصيّد." : "دي كانت رسالة تصيّد فعلًا.")
+        : (guess === "safe" ? "دي فعلًا رسالة سليمة." : "دي كانت رسالة سليمة.");
+      var html = "<strong>" + head + " — " + explain + "</strong><ul>";
+      m.flags.forEach(function(f){ html += "<li>" + f + "</li>"; });
+      html += "</ul><p style='margin:10px 0 0'>" + m.lesson + "</p>";
+      result.innerHTML = html;
+      readerBody.appendChild(result);
+      updateScore();
+    }
+
+    bPhish.addEventListener("click", function(){ answer("phish"); });
+    bSafe.addEventListener("click", function(){ answer("safe"); });
+
+    actions.appendChild(bPhish);
+    actions.appendChild(bSafe);
+
+    readerBody.appendChild(meta);
+    readerBody.appendChild(body);
+    readerBody.appendChild(actions);
+
+    if (answers[m.id]){
+      bPhish.disabled = true; bSafe.disabled = true;
+      var a = answers[m.id];
+      result.className = "result show " + (a.correct ? "ok" : "bad");
+      var html2 = "<strong>" + (a.correct ? "قرار صح ✔" : "قرار غلط ✘") + "</strong><ul>";
+      m.flags.forEach(function(f){ html2 += "<li>" + f + "</li>"; });
+      html2 += "</ul><p style='margin:10px 0 0'>" + m.lesson + "</p>";
+      result.innerHTML = html2;
+      readerBody.appendChild(result);
+    }
+  }
+
+  function updateScore(){
+    var n = 0, s = 0;
+    Object.keys(answers).forEach(function(k){
+      n++;
+      s += answers[k].correct ? 1 : 0;
+    });
+    answeredEl.textContent = n;
+    scoreEl.textContent = s;
+    drawDots();
+    drawList();
+    if (n === MAILS.length){
+      var pct = Math.round(s / MAILS.length * 100);
+      summaryEl.classList.add("show");
+      var verdict = pct === 100
+        ? "كامل من غير غلطة. عينك اتظبطت على العلامات الصح."
+        : pct >= 66
+        ? "مستوى كويس. راجع الرسائل اللي غلطت فيها — غالبًا العلامة كانت في الدومين أو الاستعجال."
+        : "محتاج جولة تانية. أغلب التصيّد بيتكشف من حاجتين: دومين المرسل، والاستعجال المصطنع.";
+      summaryText.textContent = "جبت " + s + " من " + MAILS.length + " (" + pct + "%). " + verdict;
+      summaryEl.scrollIntoView({behavior:"smooth", block:"nearest"});
+    }
+  }
+
+  document.getElementById("restart").addEventListener("click", function(){
+    answers = {}; activeId = null;
+    summaryEl.classList.remove("show");
+    readerTitle.textContent = "اختار رسالة من الصندوق";
+    readerBody.innerHTML = '<p class="tip">اضغط على أي رسالة عشان تفتحها.</p>';
+    answeredEl.textContent = "0"; scoreEl.textContent = "0";
+    drawDots(); drawList();
+  });
+
+  drawDots();
+  drawList();
+  open(1);
+})();
+</script>
+</body>
+</html>
